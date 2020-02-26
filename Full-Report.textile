@@ -1,0 +1,128 @@
+Project 2					
+CS 170. Introduction to Artificial Intelligence
+
+Paul Mo						
+pmo001@ucr.edu
+Instructor: Dr. Eamonn Keogh
+12-December-2019
+
+In completing this homework, I consulted…
+
+* Professor Eamonn Keogh’s Project2 briefing and lecture slides
+* (reference2) https://web.stanford.edu/class/stats202/content/lec11-cond.pdf for its rule of thumb for choosing the best model: “Choose the simplest model whose CV error is no more than one standard error above the model with the lowest CV error.”
+* pandas 0.25.3 documentation for the DataFrame structure and manipulation
+* https://saravananthirumuruganathan.wordpress.com/2010/05/17/a-detailed-introduction-to-k-nearest-neighbor-knn-algorithm/ for the idea of initially setting the k-value for k-Nearest Neighbor to sqrt(n) for n features being considered at the respective level.
+* https://www.graphpad.com/support/faqid/1383/ for information about dividing by (n-1) instead of n because we are working with the sample mean instead of the population mean
+* https://www.analyticsvidhya.com/blog/2015/11/8-ways-deal-continuous-variables-predictive-modeling/ for the z-score normalization formula
+* https://hlab.stanford.edu/brian/euclidean_distance_in.html for the Euclidean distance multi-dimensional (>2 features) formula
+* https://www.geeksforgeeks.org/python-generate-random-numbers-within-a-given-range-and-store-in-a-list/ for the random number generator that is used in deleting randomly 5% of the observations
+
+All the important code is original. Unimportant subroutines that are not completely original are…
+* pandas.read_csv() to read csv input file 
+* the DataFrame structure from pandas
+* “heapq”, which is an implementation of the heap queue algorithm. It is available in Python 3.8.0 documentation for heapq
+* The ability to deep-copy from “copy”
+* Numpy for number manipulation
+* matplotlib.pyplot for the visual representation
+* random for random number generation
+* .sort() to sort a list
+
+
+CS170: Project 2 Report
+Introduction
+	This assignment is a supervised machine learning project of Dr. Eamonn Keogh’s Introduction to AI course at the University of California, Riverside during the quarter of Fall 2019. This report will compare three “wrapping” methods in their ability to select class-related features to serve as part of models to identify whether a new unseen observation is of class 1 or 2. The criteria the forward selection method and the Backward Elimination method will follow are completeness and optimality. The criteria the third original wrapper method will focus on is time complexity. My programming language of choice was Python (version 3).
+
+Datasets assigned
+CS170_SMALLtestdata_6
+CS170_LARGEtestdata_8
+
+Wrapper Methods
+Forward Selection
+Backward Elimination
+Original Backward Elimination variant 
+
+Forward Selection
+	This method is an exhaustive search algorithm where, level by level, a feature is considered that allows for every linear combination of features a chance to be part of its own model. For example, at level 0, there will be n models to be considered for n features where each model will have one feature. The given data is split into n folds with each fold consisting of a training set and a validation set. The validation set will consist of a single observation in accordance with the Leave-One-Out Cross Validation method. Each model will consist of a k-Nearest Neighbor algorithm that will vote on what class the validation observation belongs in. The accuracy will be the number of correct votes divided by the k value. Finally, at the current level, the Forward Selection method will choose the model that has the highest accuracy to represent the level. Once all of the levels have been completed, a model that has both high accuracy and simplicity will be chosen as the final model.
+
+Backward Elimination
+	This method is an exhaustive search algorithm where, at the beginning, all features are considered, and level by level, a feature is removed. The feature that is chosen to be removed at each level is the feature that, when removed, allows the remaining set to produce the highest accuracy. These are the main distinctions from Forward Selection as the rest of the method is identical to Forward Selection.
+
+Original Backward Elimination Speed Variant
+	This method has very similar construction to the Backward Elimination method except an alteration has been made in the step-size for feature removal in every level. Instead of removing one feature every level, this variant will remove the floor of the weakest 50% features being considered. For example, consider 100 features being considered on level 1. Obtain the accuracies expected from removing each feature from the set of 100. Then cull the 50 features that correspond to the 50 highest accuracies. The upside for doing this is only seen with very large data. By having the step-size be a decreasing gradient and starting with a huge step-size in the early levels, one will save tremendous amount of time. The downside is that there is a chance that a feature with weak to above-average correlation may be culled if the variance in the accuracies being compared within a level is not significantly large enough to distinguish the accuracies.
+
+Normalization
+Before any feature selection method is applied, all of the datasets are normalized with Z-normalization. Since all Nearest Neighbor algorithms are influenced by the variability of units of measurement, any normalization technique will offset this issue. Z-normalization was chosen in this project, but other types of normalization techniques would probably be as effective. Z-normalization sets each column’s mean as 0 and other values in the respective column one standard deviation away.
+
+Why k-Nearest Neighbor instead of Nearest Neighbor
+	Nearest Neighbor consists of a single vote. The downside with Nearest Neighbor is that it is highly affected by outliers. Thus, to combat this, instead of having only a single vote, the Nearest Neighbor algorithm is equipped with k votes. Initially, the k-value was set as sqrt(n) for n features being considered in the respective level, as suggested in Saravanan Thirumuruganathan’s article. Two-thirds into the project, I chose to lower the k-value to 3. The reasoning for this decision will be detailed in the Results section.
+	The distance formula chosen for this implementation of Nearest Neighbor was the Euclidean distance formula. A distance formula that probably would be more effective is one that is weighted on how far away the observations are from the validation point. 
+
+Leave-One-Out-Cross Validation
+	The base data is split up into a training set and a validation set. Each model is trained by the training set. The validation set consists of a single observation. If a data has 100 observations, each observation will have the chance of being part of the validation set and the remaining 99 observations become part of the training set. Thus, in total, if a data has 100 observations, then there will be 100 “folds” that each consist of both a training and validation set. Having the training set consist of the majority of the observations increases the accuracy of the models. The use of a cross validation method allows us to see how predictive the model on the training set can be by testing it on the unseen validation set.
+
+In an attempt to get a more complete analysis
+	Before any feature selection method was applied, the dataset was split into five separate datasets with each new dataset having 5% of the total observations from the original dataset randomly deleted. Since the small datasets were determined to be too small for this to have any influence, this method was not applied to any of the small datasets. This method was only applied to the Forward Selection on the Large dataset. Surprisingly, all five datasets produced the same results. Thus, this method seemed unproductive and time-consuming, so I returned to just using the original dataset.
+
+Data
+
+
+Figure1: All ten levels’ chosen sets of features and their corresponding accuracies w.r.t. k-value of sqrt(n) for n features being considered within their respective level
+
+
+Figure2: A copy of Figure1 but with a 1-standard-deviation-away-from-max-accuracy line applied. 
+
+
+Figure3: Backward Elimination on the Small dataset with k-value = sqrt(n) for n features being considered at their respective levels
+
+Figure4: Forward selection with k=sqrt(n) applied to the first six levels only.
+
+Figure5: Backward Elimination on Large dataset with k=3
+
+Left Figure6: Original Backward Elimination Speed Variant on Small data with k=3
+Right Figure7: Original Backward Elimination Speed Variant on Large data with k=3
+
+
+
+
+
+
+Results
+Chosen features:
+Forward Selection (small data): {3, 4, 8}
+Backward Elimination (small data): {3, 4, 8}
+Original Backward Elimination Speed Variant (small data): {3, 4, 8}
+Forward Selection (large data): {1, 33, 56}
+Backward Elimination (large data): {33, 48, 61}
+Original Backward Elimination Speed Variant (large data): {1, 33, 68, 91}
+
+K value for k-Nearest Neighbor
+	Originally, the k-value was set as sqrt(n) for n features being considered in the respective level. On application of the Backward Elimination on the Large dataset, the accuracies produced from considering all 100 features were all 0.0. Thus, I assumed the k-value, 10, was too large, so I lowered it to 3. This change seemed appropriate since the accuracies produced were more significant than 0.0. 
+
+Analysis of the Wrapper Methods
+
+Analysis of Forward Selection
+	In Figure1 and Figure3, the trend observed was that as more features were added to the set, the worse the accuracy became. Thus, I applied this trend to when I used Forward Selection on the Large dataset; I set the cutoff to six levels to save time. Figure4 approximately shows that this trend has some credence. A problem that could occur by not completing all of the levels is that I might end up in a local maxima, as detailed by Professor Eamonn Keogh; I decided to not heed this warning as I am constrained by time.
+In Figure1, even though the set with the highest accuracy was {4}, I decided to follow the rule of thumb described in (reference2): “Choose the simplest model whose CV error is no more than one standard error above the model with the lowest CV error.” Thus, as seen in Figure2, the horizontal line indicates one standard deviation away from the maximum accuracy. Within this constraint, I decided to choose the second highest-accuracy set {3,4,8} as my final model.
+For the Forward Selection on the Large dataset in Figure4, I followed the rule of thumb and chose the second highest-accuracy set again: {1, 33, 56}.
+	
+Analysis of Backward Elimination
+	With respect to small data, Backward Elimination produced practically the same results as Forward Selection. Figure3 looks almost identical to Figure1 in regards to the top accuracy sets, so I decided to also choose the second highest-accuracy set {3,4,8} as my final model.
+In large data, it was considerably more time-consuming since the k-Nearest Neighbor algorithm and Euclidean distance calculations have to be applied for 100 dimensions and hundreds of observations at the very first level with a step size of only one feature to be removed per level. 
+Unlike the other trends, the trend in Figure5 implies that as more features are removed, the worse the accuracy becomes. Even though I should pick the model with higher accuracy, I decided to adhere to the Occam’s Razor rule of thumb and choose one of the simpler models. Thus, I chose {33, 48, 61} as my final model for Backward Elimination on the Large dataset. Comparing this set to the selected Forward Selection set, the only common feature is 33, so this most likely is a strong feature. 
+	
+Analysis of my Original Backward Elimination Speed Variant (OBESV)
+For the results of the small dataset as seen in Figure6, the set {3, 4, 8} was also one of the top models available to be chosen. This further affirms that the model {3, 4, 8} most likely consists of the pertinent features. 
+For the results of the large dataset as seen in Figure7, I decided to adhere to the Occam’s Razor rule of thumb of picking one of the simpler models, so I chose {1,33,68,91} despite there being a model with significantly greater accuracy. Comparing all three models chosen for the large dataset, feature 33 is most likely a strong feature since it occurs in all three models. Feature 1 might be an above-average to strong feature since it occurs in two of the models. 
+
+Conclusion
+	For small data, the Forward, Backward Elimination, and my Original Backward Elimination Speed Variant (OBESV) are feasible as all three do not expend too much time and seem to converge to the same strong features. As with small data, the accuracies most likely won’t be as high as those obtained from large data, since there is less data to train on.
+For large data, Forward Selection will be extremely time-consuming if all levels are attempted. However, this can be easily circumvented by setting a cutoff level, since the trend implies that the more features are added, the worse the accuracy becomes. Most rule-of-thumbs also dictate one to choose a simpler model. The trade-off is that one might end up in a local maxima. 
+For large data, Backward Elimination is also extremely time-consuming. Thus, Backward Elimination is not advised for large data if there exists a time constraint. This can be somewhat circumvented by increasing the step-size, as was done in my OBESV. The tradeoff is that a weak to above-average correlated feature may be reluctantly culled early on.
+A new hypothesis that can be drawn from the results is that my datasets don’t seem to have many highly correlated features. If this hypothesis is true, Forward Selection theoretically should work better than Backward Elimination. Otherwise, Backward Elimination would work better if there were many highly correlated features, which was detailed in Professor Eamonn Keogh’s project briefing. In regards to my project’s findings, the hypothesis cannot be substantiated by the small dataset as the Forward-Backward methods produced nearly the same results for the sets with the top accuracies. However, this theory is somewhat substantiated by how lowering the k-value improved the accuracies for the early levels in Backward Elimination. If the hypothesis is true, then the low ratio of highly correlated features also worked in favor of my OBESV. Otherwise, if the ratio was high enough, an important feature may be reluctantly culled.
+
+
+
+
+
+
+
